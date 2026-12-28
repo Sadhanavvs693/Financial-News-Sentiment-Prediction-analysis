@@ -13,3 +13,6 @@ __pycache__/
 
 # IDE settings
 .vscode/
+# Temporary validation scripts
+check_text_alignment.py
+check_validation_order.py
