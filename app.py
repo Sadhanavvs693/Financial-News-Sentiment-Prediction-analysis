@@ -1,270 +1,188 @@
+
 import streamlit as st
-import torch
-import torch.nn as nn
-import json
-import re
-import numpy as np
+import pandas as pd
 
-# Load vocabulary
-with open("artifacts/vocabulary.json", "r") as file:
-    vocab = json.load(file)
+# --------------------------------------------------
+# PAGE CONFIGURATION
+# --------------------------------------------------
 
-vocab_size = len(vocab)
-
-# Sentiment labels
-label_names = {
-    0: "Bearish",
-    1: "Bullish",
-    2: "Neutral"
-}
-
-MAX_LEN = 20
-
-st.title("Financial News Sentiment Prediction")
-st.write("Enter financial news text to predict its sentiment.")
-
-st.success("Vocabulary loaded successfully!")
-st.write("Vocabulary size:", vocab_size)
-# Simple RNN Architecture
-class SimpleRNN(nn.Module):
-    def __init__(self, vocab_size, embedding_dim, hidden_dim, num_classes):
-        super(SimpleRNN, self).__init__()
-
-        self.embedding = nn.Embedding(
-            vocab_size, embedding_dim, padding_idx=0
-        )
-        self.rnn = nn.RNN(
-            embedding_dim, hidden_dim, batch_first=True
-        )
-        self.fc = nn.Linear(hidden_dim, num_classes)
-
-    def forward(self, x):
-        embedded = self.embedding(x)
-        output, hidden = self.rnn(embedded)
-
-        lengths = (x != 0).sum(dim=1)
-
-        last_output = output[
-            torch.arange(x.size(0)),
-            lengths - 1
-        ]
-
-        return self.fc(last_output)
-
-
-# LSTM Architecture
-class LSTMModel(nn.Module):
-    def __init__(self, vocab_size, embedding_dim, hidden_dim, num_classes):
-        super(LSTMModel, self).__init__()
-
-        self.embedding = nn.Embedding(
-            vocab_size, embedding_dim, padding_idx=0
-        )
-        self.lstm = nn.LSTM(
-            embedding_dim, hidden_dim, batch_first=True
-        )
-        self.fc = nn.Linear(hidden_dim, num_classes)
-
-    def forward(self, x):
-        embedded = self.embedding(x)
-        output, (hidden, cell) = self.lstm(embedded)
-
-        lengths = (x != 0).sum(dim=1)
-
-        last_output = output[
-            torch.arange(x.size(0)),
-            lengths - 1
-        ]
-
-        return self.fc(last_output)
-
-
-# GRU Architecture
-class GRUModel(nn.Module):
-    def __init__(self, vocab_size, embedding_dim, hidden_dim, num_classes):
-        super(GRUModel, self).__init__()
-
-        self.embedding = nn.Embedding(
-            vocab_size, embedding_dim, padding_idx=0
-        )
-        self.gru = nn.GRU(
-            embedding_dim, hidden_dim, batch_first=True
-        )
-        self.fc = nn.Linear(hidden_dim, num_classes)
-
-    def forward(self, x):
-        embedded = self.embedding(x)
-        output, hidden = self.gru(embedded)
-
-        lengths = (x != 0).sum(dim=1)
-
-        last_output = output[
-            torch.arange(x.size(0)),
-            lengths - 1
-        ]
-
-        return self.fc(last_output)
-    # Model parameters
-EMBEDDING_DIM = 64
-HIDDEN_DIM = 128
-NUM_CLASSES = 3
-
-# Select CPU for prediction
-device = torch.device("cpu")
-
-
-# Create and load Simple RNN
-rnn_model = SimpleRNN(
-    vocab_size, EMBEDDING_DIM, HIDDEN_DIM, NUM_CLASSES
+st.set_page_config(
+    page_title="Financial Sentiment Analytics",
+    page_icon="📈",
+    layout="wide"
 )
-rnn_model.load_state_dict(
-    torch.load("models/rnn_model.pth", map_location=device, weights_only=True)
+
+# --------------------------------------------------
+# DASHBOARD HEADER
+# --------------------------------------------------
+
+st.title("📈 Financial News Sentiment Analytics")
+
+st.write(
+    "A Deep Learning and Transformer-based application for "
+    "classifying financial news into Bearish, Bullish and Neutral sentiments."
 )
-rnn_model.eval()
 
+st.divider()
 
-# Create and load LSTM
-lstm_model = LSTMModel(
-    vocab_size, EMBEDDING_DIM, HIDDEN_DIM, NUM_CLASSES
+# --------------------------------------------------
+# DATASET OVERVIEW
+# --------------------------------------------------
+
+st.subheader("Dataset Overview")
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric("Training Samples", "9,537")
+
+with col2:
+    st.metric("Validation Samples", "2,388")
+
+with col3:
+    st.metric("Sentiment Classes", "3")
+
+st.caption(
+    "Training samples after removing six records containing "
+    "only URLs or Twitter mentions."
 )
-lstm_model.load_state_dict(
-    torch.load("models/lstm_model.pth", map_location=device, weights_only=True)
+
+st.divider()
+
+# --------------------------------------------------
+# SENTIMENT DISTRIBUTION
+# --------------------------------------------------
+
+st.subheader("Validation Dataset Sentiment Distribution")
+
+sentiment_data = pd.DataFrame({
+    "Sentiment": ["Bearish", "Bullish", "Neutral"],
+    "Count": [347, 475, 1566]
+})
+
+st.bar_chart(
+    sentiment_data.set_index("Sentiment"),
+    horizontal=True
 )
-lstm_model.eval()
 
+st.divider()
 
-# Create and load GRU
-gru_model = GRUModel(
-    vocab_size, EMBEDDING_DIM, HIDDEN_DIM, NUM_CLASSES
-)
-gru_model.load_state_dict(
-    torch.load("models/gru_model.pth", map_location=device, weights_only=True)
-)
-gru_model.eval()
+# --------------------------------------------------
+# AVAILABLE DEEP LEARNING MODELS
+# --------------------------------------------------
 
-st.success("All three trained models loaded successfully!")
+st.subheader("Deep Learning Models")
 
-# Clean input text
-def clean_text(text):
-    text = re.sub(r"https?://\S+|www\.\S+", "", text)
-    text = re.sub(
-        r"(?<![A-Za-z0-9_])@[A-Za-z0-9_]+", "", text
+col1, col2, col3, col4 = st.columns(4)
+
+with col1:
+    st.markdown("### Simple RNN")
+    st.write("Processes sequential financial text data.")
+
+with col2:
+    st.markdown("### LSTM")
+    st.write("Uses memory gates to capture long-term dependencies.")
+
+with col3:
+    st.markdown("### GRU")
+    st.write("Uses a simplified gated recurrent architecture.")
+
+with col4:
+    st.markdown("### FinBERT")
+    st.write(
+        "A finance-domain pretrained transformer fine-tuned "
+        "for sentiment classification."
     )
-    text = re.sub(r"\s+", " ", text).strip()
-    text = text.lower()
 
-    return text
+st.divider()
 
+# --------------------------------------------------
+# MODEL PERFORMANCE OVERVIEW
+# --------------------------------------------------
 
-# Tokenize input text
-def tokenize_text(text):
-    tokens = re.findall(
-        r":\)|:\(|\$?[a-z]+(?:'[a-z]+)?|\d+(?:\.\d+)?",
-        text.lower()
+st.subheader("Model Performance Overview")
+
+performance_data = pd.DataFrame({
+    "Model": ["Simple RNN", "LSTM", "GRU", "FinBERT"],
+    "Accuracy": [70.64, 77.14, 78.22, 87.27],
+    "Macro F1-Score": [58.32, 67.94, 69.12, 82.96]
+})
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.markdown("**Model Accuracy (%)**")
+    st.bar_chart(
+        performance_data.set_index("Model")["Accuracy"]
     )
-    return tokens
 
+with col2:
+    st.markdown("**Macro F1-Score (%)**")
+    st.bar_chart(
+        performance_data.set_index("Model")["Macro F1-Score"]
+    )
 
-# Convert tokens into numerical sequences
-def convert_to_sequence(tokens):
-    return [
-        vocab.get(word, vocab["<UNK>"])
-        for word in tokens
-    ]
-
-
-# Pad sequence to maximum length
-def pad_sequence(sequence):
-    padded = np.zeros((1, MAX_LEN), dtype=np.int64)
-
-    sequence = sequence[:MAX_LEN]
-
-    padded[0, :len(sequence)] = sequence
-
-    return torch.tensor(padded, dtype=torch.long)
-
-# Generate sentiment prediction
-def predict_sentiment(model, text):
-
-    cleaned_text = clean_text(text)
-
-    tokens = tokenize_text(cleaned_text)
-
-    if len(tokens) == 0:
-        return None, None
-
-    sequence = convert_to_sequence(tokens)
-
-    input_tensor = pad_sequence(sequence)
-
-    model.eval()
-
-    with torch.no_grad():
-        outputs = model(input_tensor)
-
-        probabilities = torch.softmax(outputs, dim=1)
-
-        predicted_class = torch.argmax(
-            probabilities, dim=1
-        ).item()
-
-        confidence = probabilities[0][predicted_class].item()
-
-    predicted_sentiment = label_names[predicted_class]
-
-    return predicted_sentiment, confidence
-
-# Model selection
-st.subheader("Choose a Deep Learning Model")
-
-model_choice = st.selectbox(
-    "Select Model",
-    ["GRU", "LSTM", "Simple RNN"]
+st.dataframe(
+    performance_data,
+    use_container_width=True,
+    hide_index=True
 )
 
-# Financial news input
-st.subheader("Enter Financial News")
-
-user_input = st.text_area(
-    "News Text",
-    placeholder="Example: The company reported strong quarterly earnings and revenue growth."
+st.caption(
+    "FinBERT was fine-tuned for one epoch. "
+    "All metrics represent validation performance."
 )
 
-# Prediction button
-if st.button("Predict Sentiment"):
+st.divider()
 
-    if not user_input.strip():
-        st.warning("Please enter some financial news text.")
+# --------------------------------------------------
+# PROJECT OBJECTIVES
+# --------------------------------------------------
 
-    else:
-        if model_choice == "GRU":
-            selected_model = gru_model
+st.subheader("Project Objectives")
 
-        elif model_choice == "LSTM":
-            selected_model = lstm_model
+st.markdown("""
+- Classify financial news into Bearish, Bullish and Neutral.
+- Apply text preprocessing and tokenization.
+- Build Simple RNN, LSTM and GRU models.
+- Fine-tune FinBERT for financial sentiment classification.
+- Compare models using accuracy, precision, recall and macro F1-score.
+- Provide an interactive sentiment prediction interface.
+""")
 
-        else:
-            selected_model = rnn_model
+st.divider()
 
-        sentiment, confidence = predict_sentiment(
-            selected_model, user_input
-        )
+# --------------------------------------------------
+# BUSINESS APPLICATIONS
+# --------------------------------------------------
 
-        if sentiment is None:
-            st.warning("Please enter meaningful financial news text.")
+st.subheader("Business Applications")
 
-        else:
-            st.subheader("Prediction Result")
+col1, col2 = st.columns(2)
 
-            if sentiment == "Bullish":
-                st.success(f"Sentiment: {sentiment}")
+with col1:
+    st.markdown("**Investor Sentiment Monitoring**")
+    st.write("Understand market sentiment from financial news.")
 
-            elif sentiment == "Bearish":
-                st.error(f"Sentiment: {sentiment}")
+    st.markdown("**Portfolio Risk Monitoring**")
+    st.write("Explore negative sentiment signals for risk analysis.")
 
-            else:
-                st.info(f"Sentiment: {sentiment}")
+with col2:
+    st.markdown("**Research Content Triage**")
+    st.write("Organize financial news by sentiment.")
 
-            st.write(
-                f"Prediction Confidence: {confidence * 100:.2f}%"
-            )
+    st.markdown("**News-Driven Trading Research**")
+    st.write(
+        "Use sentiment classification as a research input, "
+        "not a standalone trading recommendation."
+    )
+
+# --------------------------------------------------
+# FOOTER
+# --------------------------------------------------
+
+st.divider()
+
+st.caption(
+    "Financial News Sentiment Prediction using Deep Learning"
+)

@@ -1,4 +1,4 @@
-# Financial News Sentiment Prediction Using Deep Learning
+# Financial News Sentiment Prediction Using Deep Learning and FinBERT
 
 ## 1. Project Overview
 
@@ -8,57 +8,106 @@ This project uses Deep Learning and Natural Language Processing (NLP) to classif
 - **Bullish (1):** Positive financial sentiment.
 - **Neutral (2):** Neither clearly positive nor negative.
 
-The objective is to identify sentiment in financial news and demonstrate how deep learning models can be used for financial text classification.
+The project implements three recurrent neural network architectures — Simple RNN, LSTM and GRU — and compares their performance with a fine-tuned FinBERT transformer model.
+
+A Streamlit application provides an interactive interface for financial news sentiment prediction and model performance exploration.
 
 ## 2. Dataset
 
 The project uses the Twitter Financial News Sentiment dataset.
 
-The supplied CSV files contain:
+### Original dataset
 
 | Dataset | Records |
 |---|---:|
 | Training | 9,543 |
 | Validation | 2,388 |
+| Total | 11,931 |
 
-The training dataset contains three sentiment classes:
+Original training sentiment distribution:
+
+| Sentiment | Label | Records |
+|---|---:|---:|
+| Bearish | 0 | 1,442 |
+| Bullish | 1 | 1,923 |
+| Neutral | 2 | 6,178 |
+
+The dataset has an imbalanced class distribution, with Neutral as the majority class.
+
+### After preprocessing
+
+Six training records containing only URLs or Twitter mentions became empty after cleaning and were removed.
+
+| Dataset | Original | After preprocessing |
+|---|---:|---:|
+| Training | 9,543 | 9,537 |
+| Validation | 2,388 | 2,388 |
+
+Final training sentiment distribution:
 
 | Sentiment | Records |
 |---|---:|
 | Bearish | 1,442 |
 | Bullish | 1,923 |
-| Neutral | 6,178 |
+| Neutral | 6,172 |
+| **Total** | **9,537** |
 
-The dataset has an imbalanced class distribution, with Neutral as the majority class.
-
-**Data note:** The supplied project brief reports different dataset counts from the provided CSV files. This implementation uses the actual supplied CSV files and their observed record counts.
+The validation dataset retained all 2,388 records.
 
 ## 3. Data Preprocessing
 
-The following preprocessing steps were performed:
+The following preprocessing steps were implemented for the recurrent neural network models:
 
-1. Removed URLs and user mentions.
-2. Removed extra spaces.
-3. Converted text to lowercase.
-4. Tokenized the text.
-5. Built a vocabulary using training data.
-6. Converted tokens into numerical sequences.
-7. Applied padding and truncation to a maximum sequence length of 20.
-8. Converted the labels into numerical format.
+1. Loaded the training and validation datasets.
+2. Removed URLs.
+3. Removed Twitter user mentions.
+4. Removed extra spaces.
+5. Converted text to lowercase.
+6. Removed records that became empty after cleaning.
+7. Tokenized the cleaned financial news text.
+8. Built a vocabulary using training data only.
+9. Converted tokens into numerical sequences.
+10. Applied padding and truncation to a maximum sequence length of 20.
+11. Converted sentiment labels into numerical format.
 
 Financial terms and stock tickers were preserved during preprocessing.
 
-Six training records that contained no meaningful text after cleaning were removed.
+### Sequence processing
+
+| Parameter | Value |
+|---|---:|
+| Maximum sequence length | 20 |
+| Vocabulary size | 16,458 |
+| Training sequences | 9,537 |
+| Validation sequences | 2,388 |
+| Training sequences truncated | 407 (4.27%) |
+| Validation sequences truncated | 111 (4.65%) |
+
+FinBERT uses its own pretrained tokenizer and separate preprocessing pipeline.
 
 ## 4. Deep Learning Models
 
-Three baseline deep learning architectures were implemented using PyTorch:
+Three recurrent neural network architectures were implemented using PyTorch.
 
-- **Simple RNN:** Processes sequential text using recurrent connections.
-- **LSTM:** Uses memory cells and gates to capture longer-term dependencies.
-- **GRU:** Uses update and reset gates to process sequential information.
+### Simple RNN
 
-### Model configuration
+Processes sequential financial text using recurrent connections.
+
+### LSTM
+
+Uses memory cells and gates to capture longer-term dependencies in sequential data.
+
+### GRU
+
+Uses update and reset gates to process sequential information with a simplified gated architecture.
+
+### FinBERT
+
+FinBERT is a finance-domain pretrained BERT model. The `ProsusAI/finbert` model was fine-tuned for financial sentiment classification using the project's three sentiment categories.
+
+The fine-tuned model was trained for one epoch.
+
+### RNN model configuration
 
 | Parameter | Value |
 |---|---:|
@@ -72,60 +121,135 @@ Three baseline deep learning architectures were implemented using PyTorch:
 | Learning rate | 0.001 |
 | Loss function | CrossEntropyLoss |
 
-## 5. Model Evaluation
+## 5. Model Evaluation and Comparison
 
-The models were evaluated using accuracy, precision, recall, F1-score and confusion matrices.
+The models were evaluated using validation data.
 
-### Model comparison
+Evaluation metrics include:
+
+- Accuracy
+- Precision
+- Recall
+- Macro F1-score
+- Confusion matrix
+
+### Overall model comparison
 
 | Model | Accuracy | Macro F1-score |
 |---|---:|---:|
-| Simple RNN | 72.91% | 0.6008 |
-| LSTM | 75.29% | 0.6638 |
-| GRU | 76.68% | 0.6743 |
+| Simple RNN | 70.64% | 58.32% |
+| LSTM | 77.14% | 67.94% |
+| GRU | 78.22% | 69.12% |
+| FinBERT | 87.27% | 82.96% |
 
-GRU achieved the highest accuracy and macro F1-score among the three reported evaluation runs.
+### Key findings
 
-Macro F1-score is particularly relevant because the dataset has an imbalanced class distribution.
+- Simple RNN achieved an accuracy of 70.64%.
+- LSTM improved accuracy to 77.14%.
+- GRU achieved the highest accuracy among the three recurrent models at 78.22%.
+- FinBERT achieved the highest overall validation accuracy of 87.27% and macro F1-score of 82.96%.
 
-**Evaluation note:** The comparison metrics were obtained from separate evaluation runs. The model checkpoints were subsequently saved through additional training runs, so the reported metrics should not be assumed to describe those exact saved checkpoints.
+FinBERT improved macro F1-score by approximately 13.84 percentage points compared with GRU.
 
-## 6. Streamlit Deployment
+Macro F1-score is particularly useful for evaluating this dataset because its sentiment classes are imbalanced.
 
-A Streamlit application was developed to demonstrate sentiment prediction.
+**Evaluation note:** These metrics represent the recorded validation evaluation results. They should not be confused with confidence scores from individual prediction examples.
 
-Application features:
+## 6. Streamlit Application
 
-- Select Simple RNN, LSTM or GRU.
+A multi-page Streamlit application was developed to demonstrate the project.
+
+### Main Dashboard
+
+Provides:
+- Dataset overview.
+- Validation sentiment distribution.
+- Available model descriptions.
+- Model accuracy and macro F1 comparison.
+- Project objectives and business applications.
+
+### Sentiment Prediction
+
+Allows users to:
+- Select Simple RNN, LSTM, GRU or FinBERT.
 - Enter financial news text.
-- Preprocess and tokenize the input.
 - Generate sentiment predictions.
-- Display the predicted class and confidence.
+- View the predicted sentiment.
+- View prediction confidence.
+- Explore Bearish, Bullish and Neutral class probabilities.
 
-The application was tested using three illustrative inputs. The GRU model returned the expected interpretations for all three examples.
+### Model Comparison
 
-These tests demonstrate application functionality and do not represent overall model accuracy.
+Provides:
+- Model performance comparison.
+- Accuracy and macro F1 visualizations.
+- Class-wise evaluation reports.
+- Confusion matrices.
+- Model comparison insights.
 
-## 7. Project Structure
+### Dataset and NLP Explorer
+
+Provides:
+- Training and validation dataset previews.
+- Sentiment distribution.
+- Financial news text exploration.
+- Text preprocessing demonstration.
+- Dataset information.
+- Text length analysis.
+- Missing-value analysis.
+
+## 7. Prediction Interface Testing
+
+The prediction interface was manually tested using three illustrative financial news inputs.
+
+| Test input | Expected sentiment |
+|---|---|
+| Company shares rise after strong quarterly results and increased revenue. | Bullish |
+| Company shares plunge after disappointing earnings, falling revenue and a major profit warning. | Bearish |
+| The company announced its quarterly board meeting scheduled for next Monday. | Neutral |
+
+### Manual testing observations
+
+- LSTM correctly classified all three examples.
+- GRU correctly classified all three examples.
+- FinBERT correctly classified all three examples.
+- Simple RNN correctly classified the positive and neutral examples but misclassified the negative example.
+
+These tests verify basic application functionality. They do not represent overall model accuracy or replace validation-set evaluation.
+
+## 8. Project Structure
 
 ```text
 Financial_News_Sentiment_Prediction/
 │
 ├── artifacts/
+│   ├── evaluation/
+│   │   ├── finbert_actual_report.json
+│   │   ├── finbert_predictions.csv
+│   │   ├── model_comparison.csv
+│   │   ├── rnn_classification_report.json
+│   │   ├── lstm_classification_report.json
+│   │   └── gru_classification_report.json
+│   │
 │   ├── preprocessed_data.npz
 │   ├── vocabulary.json
-│   ├── model_accuracy_comparison.png
-│   └── model_f1_comparison.png
+│   ├── preprocessing_config.json
+│   └── finbert_confusion_matrix.npy
 │
 ├── data/
 │   ├── sent_train.csv
-│   ├── sent_valid.csv
-│   └── sent_valid.xlsx
+│   └── sent_valid.csv
 │
 ├── models/
 │   ├── rnn_model.pth
 │   ├── lstm_model.pth
-│   └── gru_model.pth
+│   ├── gru_model.pth
+│   └── finbert_best_model/
+│
+├── pages/
+│   ├── 1_Sentiment_Prediction.py
+│   ├── 2_Model_Comparison.py
+│   └── 3_Dataset_Explorer.py
 │
 ├── 01_dataset_loading.py
 ├── 02_eda.py
@@ -134,40 +258,71 @@ Financial_News_Sentiment_Prediction/
 ├── 05_lstm_model.py
 ├── 06_gru_model.py
 ├── 07_model_comparison.py
+├── finbert_preprocessing.py
+├── finbert_training.py
+├── generate_finbert_predictions.py
+├── evaluate_finbert_metrics.py
+├── evaluate_saved_models.py
 ├── app.py
 └── README.md
 ```
 
-## 8. Technologies Used
+## 9. Technologies Used
 
 - Python
 - PyTorch
+- Hugging Face Transformers
+- FinBERT
 - Pandas
 - NumPy
 - Scikit-learn
-- NLTK
 - Matplotlib
 - Seaborn
 - Streamlit
 
-## 9. How to Run the Application
+## 10. How to Run the Application
 
-1. Activate the project virtual environment:
+### Step 1: Activate the virtual environment
+
+Windows PowerShell:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-2. Install the required packages if they are not already installed.
+### Step 2: Install dependencies
 
-3. Run the Streamlit application:
+```bash
+pip install -r requirements.txt
+```
 
-```powershell
+### Step 3: Start the Streamlit application
+
+```bash
 python -m streamlit run app.py
 ```
 
-4. Open the local URL displayed in the terminal.
+### Step 4: Open the application
 
-## 10. Conclusion
+Open the local URL displayed in the terminal.
 
-This project demonstrates the application of recurrent deep learning architectures to financial
+## 11. Business Applications
+
+- **Investor Sentiment Monitoring:** Understand market sentiment from financial news.
+- **Portfolio Risk Monitoring:** Explore negative sentiment signals for risk analysis.
+- **Research Content Triage:** Organize financial news according to sentiment.
+- **News-Driven Trading Research:** Use sentiment classification as an additional research input.
+
+The predictions are intended for sentiment analysis and research, not as standalone financial or trading recommendations.
+
+## 12. Conclusion
+
+This project demonstrates the application of recurrent neural networks and transformer-based models to financial news sentiment classification.
+
+Simple RNN, LSTM and GRU were implemented as baseline deep learning models. Their performance was compared with a fine-tuned FinBERT model.
+
+FinBERT achieved the strongest validation performance, with 87.27% accuracy and a macro F1-score of 82.96%.
+
+The project also includes a multi-page Streamlit application that allows users to explore the dataset, compare model performance and generate sentiment predictions from financial news text.
+
+Overall, the project demonstrates an end-to-end workflow covering data preprocessing, deep learning model development, transformer fine-tuning, evaluation and application deployment.

@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import json
 import torch
@@ -5,6 +6,7 @@ import torch.nn as nn
 import torch.optim as optim
 
 from torch.utils.data import TensorDataset, DataLoader
+from sklearn.metrics import classification_report, confusion_matrix
 
 # Load preprocessed data
 data = np.load("artifacts/preprocessed_data.npz")
@@ -105,7 +107,7 @@ print("Epochs:", EPOCHS)
 print("Batch Size:", BATCH_SIZE)
 
 # Create training dataset
-# Create training dataset
+
 train_dataset = TensorDataset(X_train, y_train)
 
 # Create validation dataset
@@ -133,7 +135,14 @@ device = torch.device("cpu")
 
 model = model.to(device)
 
-# Training loop
+
+# Training loop with best model checkpoint
+
+best_valid_loss = float("inf")
+best_model_path = "models/lstm_model.pth"
+
+os.makedirs("models", exist_ok=True)
+
 for epoch in range(EPOCHS):
 
     model.train()
@@ -147,19 +156,14 @@ for epoch in range(EPOCHS):
         batch_X = batch_X.to(device)
         batch_y = batch_y.to(device)
 
-        # Clear previous gradients
         optimizer.zero_grad()
 
-        # Make predictions
         outputs = model(batch_X)
 
-        # Calculate loss
         loss = criterion(outputs, batch_y)
 
-        # Backpropagation
         loss.backward()
 
-        # Update model weights
         optimizer.step()
 
         total_train_loss += loss.item()
@@ -169,7 +173,6 @@ for epoch in range(EPOCHS):
         correct_train += (predictions == batch_y).sum().item()
         total_train += batch_y.size(0)
 
-    # Training metrics
     train_loss = total_train_loss / len(train_loader)
     train_accuracy = correct_train / total_train
 
@@ -201,6 +204,18 @@ for epoch in range(EPOCHS):
     valid_loss = total_valid_loss / len(valid_loader)
     valid_accuracy = correct_valid / total_valid
 
+    # Save best model
+    if valid_loss < best_valid_loss:
+
+        best_valid_loss = valid_loss
+
+        torch.save(
+            model.state_dict(),
+            best_model_path
+        )
+
+        print("Best LSTM model saved!")
+
     print(
         f"Epoch [{epoch+1}/{EPOCHS}] "
         f"Training Loss: {train_loss:.4f} "
@@ -208,7 +223,15 @@ for epoch in range(EPOCHS):
         f"Validation Loss: {valid_loss:.4f} "
         f"Validation Accuracy: {valid_accuracy:.4f}"
     )
-    from sklearn.metrics import classification_report, confusion_matrix
+
+# Load best model after training
+model.load_state_dict(
+    torch.load(best_model_path, map_location=device)
+)
+
+print("\nBest LSTM model loaded successfully!")
+print("Best Validation Loss:", round(best_valid_loss, 4))
+
 
 # Evaluate LSTM model
 model.eval()
@@ -242,15 +265,6 @@ print("\nLSTM Confusion Matrix:")
 
 print(confusion_matrix(all_labels, all_predictions))
 
-import os
 
-os.makedirs("models", exist_ok=True)
-
-torch.save(
-    model.state_dict(),
-    "models/lstm_model.pth"
-)
-
-print("LSTM model saved successfully!")
 
 

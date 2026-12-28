@@ -106,3 +106,42 @@ print(train_df["label"].unique())
 
 print("\nUnique labels in validation data:")
 print(valid_df["label"].unique())
+# Check duplicate text entries
+
+print("\n--- DUPLICATE TEXT CHECK ---")
+
+print("Duplicate training texts:",
+      train_df["text"].duplicated().sum())
+
+print("Duplicate validation texts:",
+      valid_df["text"].duplicated().sum())
+
+# Check sentiment class distribution
+
+print("\n--- TRAINING LABEL DISTRIBUTION ---")
+print(train_df["label"].value_counts())
+
+print("\n--- VALIDATION LABEL DISTRIBUTION ---")
+print(valid_df["label"].value_counts())
+
+print("\nTraining label percentages:")
+print(train_df["label"].value_counts(normalize=True) * 100)
+
+print("\nValidation label percentages:")
+print(valid_df["label"].value_counts(normalize=True) * 100)
+
+# Expected numeric sentiment labels
+
+expected_labels = {0, 1, 2}
+
+print("\n--- LABEL VALIDATION ---")
+
+print(
+    "Unexpected training labels:",
+    set(train_df["label"].dropna().unique()) - expected_labels
+)
+
+print(
+    "Unexpected validation labels:",
+    set(valid_df["label"].dropna().unique()) - expected_labels
+)

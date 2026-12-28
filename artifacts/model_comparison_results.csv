@@ -1,0 +1,5 @@
+Model,Accuracy,Macro F1-Score
+Simple RNN,0.7119,0.5615
+LSTM,0.7705,0.6561
+GRU,0.7525,0.6447
+FinBERT,0.8727,0.8296

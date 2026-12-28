@@ -1,6 +1,11 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+import nltk
+import re
+
+from collections import Counter
+from nltk.corpus import stopwords
 
 # Load training dataset
 train_df = pd.read_csv("data/sent_train.csv")
@@ -64,11 +69,6 @@ plt.xlabel("Number of Words")
 plt.ylabel("Frequency")
 
 plt.show()
-
-# Word count analysis
-train_df["word_count"] = train_df["text"].apply(
-    lambda text: len(text.split())
-)
 
 
 # Plot word count distribution
@@ -200,3 +200,19 @@ common_texts = train_texts.intersection(valid_texts)
 
 print("\nDuplicate Tweets Across Datasets:")
 print("Number of common tweets:", len(common_texts))
+
+# Average text length by sentiment
+
+avg_length = train_df.groupby("label")["text_length"].mean()
+
+avg_length.index = avg_length.index.map(sentiment_names)
+
+print("\nAverage Text Length by Sentiment:")
+print(avg_length)
+
+# Text length statistics by sentiment
+
+print("\nText Length by Sentiment:")
+print(
+    train_df.groupby("label")["text_length"].describe()
+)
