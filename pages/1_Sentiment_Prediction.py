@@ -8,17 +8,35 @@ import numpy as np
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
 # --------------------------------------------------
-# 1. LOAD VOCABULARY
+# 1. PAGE CONFIGURATION
 # --------------------------------------------------
 
-with open("artifacts/vocabulary.json", "r") as file:
-    vocab = json.load(file)
+st.set_page_config(
+    page_title="Financial News Sentiment Prediction",
+    page_icon="📈",
+    layout="wide"
+)
 
-vocab_size = len(vocab)
+st.title("📈 Financial News Sentiment Prediction")
+
+st.write(
+    "Enter financial news text to predict its sentiment "
+    "using Deep Learning models."
+)
 
 # --------------------------------------------------
 # 2. CONFIGURATION
 # --------------------------------------------------
+
+DEVICE = torch.device("cpu")
+
+MAX_LEN = 20
+EMBEDDING_DIM = 64
+HIDDEN_DIM = 128
+NUM_CLASSES = 3
+
+FINBERT_MODEL_PATH = "models/finbert_best_model"
+FINBERT_TOKENIZER_NAME = "ProsusAI/finbert"
 
 label_names = {
     0: "Bearish",
@@ -32,32 +50,21 @@ finbert_labels = {
     2: "Neutral"
 }
 
-MAX_LEN = 20
-EMBEDDING_DIM = 64
-HIDDEN_DIM = 128
-NUM_CLASSES = 3
-
-device = torch.device("cpu")
-
 # --------------------------------------------------
-# 3. STREAMLIT PAGE
+# 3. LOAD VOCABULARY
 # --------------------------------------------------
 
-st.set_page_config(
-    page_title="Financial News Sentiment Prediction",
-    page_icon="📈",
-    layout="centered"
-)
+try:
+    with open("artifacts/vocabulary.json", "r") as file:
+        vocab = json.load(file)
 
-st.title("Financial News Sentiment Prediction")
+    vocab_size = len(vocab)
 
-st.write(
-    "Enter financial news text to predict its sentiment "
-    "using Deep Learning models."
-)
+    st.success("Vocabulary loaded successfully!")
 
-st.success("Vocabulary loaded successfully!")
-st.write("Vocabulary size:", vocab_size)
+except Exception as e:
+    st.error(f"Unable to load vocabulary: {e}")
+    st.stop()
 
 # --------------------------------------------------
 # 4. SIMPLE RNN ARCHITECTURE
@@ -175,10 +182,11 @@ def load_models():
     rnn_model.load_state_dict(
         torch.load(
             "models/rnn_model.pth",
-            map_location=device,
+            map_location=DEVICE,
             weights_only=True
         )
     )
+
     rnn_model.eval()
 
     lstm_model = LSTMModel(
@@ -188,10 +196,11 @@ def load_models():
     lstm_model.load_state_dict(
         torch.load(
             "models/lstm_model.pth",
-            map_location=device,
+            map_location=DEVICE,
             weights_only=True
         )
     )
+
     lstm_model.eval()
 
     gru_model = GRUModel(
@@ -201,75 +210,54 @@ def load_models():
     gru_model.load_state_dict(
         torch.load(
             "models/gru_model.pth",
-            map_location=device,
+            map_location=DEVICE,
             weights_only=True
         )
     )
+
     gru_model.eval()
 
     return rnn_model, lstm_model, gru_model
 
 
-rnn_model, lstm_model, gru_model = load_models()
-
-st.success("RNN, LSTM and GRU models loaded successfully!")
-
-
 # --------------------------------------------------
-# 8. LOAD FINBERT MODEL
+# 8. LOAD FINBERT
 # --------------------------------------------------
 
 @st.cache_resource
 def load_finbert():
 
-    model_path = "models/finbert_best_model"
-
     tokenizer = AutoTokenizer.from_pretrained(
-        "ProsusAI/finbert"
+        FINBERT_TOKENIZER_NAME
     )
 
     model = AutoModelForSequenceClassification.from_pretrained(
-        model_path
+        FINBERT_MODEL_PATH
     )
 
-    model.to(device)
+    model.to(DEVICE)
     model.eval()
 
     return tokenizer, model
 
 
-finbert_tokenizer, finbert_model = load_finbert()
+try:
+    rnn_model, lstm_model, gru_model = load_models()
+    st.success("RNN, LSTM and GRU models loaded successfully!")
 
-st.success("FinBERT model loaded successfully!")
+    finbert_tokenizer, finbert_model = load_finbert()
+    st.success("Fine-tuned FinBERT model loaded successfully!")
 
-
-# --------------------------------------------------
-# 9. VALIDATION DATASET DISTRIBUTION
-# --------------------------------------------------
-
-st.subheader("Validation Dataset Sentiment Distribution")
-
-validation_distribution = {
-    "Bearish": 347,
-    "Bullish": 475,
-    "Neutral": 1566
-}
-
-st.bar_chart(
-    validation_distribution,
-    horizontal=True
-)
-
-st.caption(
-    "Sentiment distribution of the validation dataset."
-)
+except Exception as e:
+    st.error(f"Model loading failed: {e}")
+    st.stop()
 
 
 # --------------------------------------------------
-# 10. RNN TEXT PREPROCESSING
+# 9. RNN TEXT PREPROCESSING
 # --------------------------------------------------
 
-def clean_text(text):
+def clean_rnn_text(text):
 
     text = re.sub(
         r"https?://\S+|www\.\S+",
@@ -324,19 +312,19 @@ def pad_sequence(sequence):
 
 
 # --------------------------------------------------
-# 11. RNN MODEL PREDICTION
+# 10. RNN MODEL PREDICTION
 # --------------------------------------------------
 
-def predict_sentiment(model, text):
+def predict_rnn(model, text):
 
-    cleaned_text = clean_text(text)
+    cleaned_text = clean_rnn_text(text)
     tokens = tokenize_text(cleaned_text)
 
     if len(tokens) == 0:
         return None, None, None
 
     sequence = convert_to_sequence(tokens)
-    input_tensor = pad_sequence(sequence).to(device)
+    input_tensor = pad_sequence(sequence).to(DEVICE)
 
     model.eval()
 
@@ -348,30 +336,24 @@ def predict_sentiment(model, text):
             outputs, dim=1
         )
 
-        predicted_class = torch.argmax(
-            probabilities, dim=1
-        ).item()
+    probabilities = probabilities.cpu().numpy()[0]
 
-        confidence = probabilities[
-            0, predicted_class
-        ].item()
+    predicted_class = int(np.argmax(probabilities))
 
-    predicted_sentiment = label_names[predicted_class]
+    sentiment = label_names[predicted_class]
+
+    confidence = float(probabilities[predicted_class])
 
     probability_scores = {
-        label_names[i]: float(probabilities[0][i])
+        label_names[i]: float(probabilities[i])
         for i in range(NUM_CLASSES)
     }
 
-    return (
-        predicted_sentiment,
-        confidence,
-        probability_scores
-    )
+    return sentiment, confidence, probability_scores
 
 
 # --------------------------------------------------
-# 12. FINBERT MODEL PREDICTION
+# 11. FINBERT PREDICTION
 # --------------------------------------------------
 
 def predict_finbert(text):
@@ -406,7 +388,7 @@ def predict_finbert(text):
     )
 
     inputs = {
-        key: value.to(device)
+        key: value.to(DEVICE)
         for key, value in inputs.items()
     }
 
@@ -415,7 +397,8 @@ def predict_finbert(text):
         outputs = finbert_model(**inputs)
 
         probabilities = torch.softmax(
-            outputs.logits, dim=1
+            outputs.logits,
+            dim=1
         )
 
     probabilities = probabilities.cpu().numpy()[0]
@@ -435,8 +418,10 @@ def predict_finbert(text):
 
 
 # --------------------------------------------------
-# 13. MODEL SELECTION
+# 12. MODEL SELECTION
 # --------------------------------------------------
+
+st.divider()
 
 st.subheader("Choose a Deep Learning Model")
 
@@ -445,9 +430,8 @@ model_choice = st.selectbox(
     ["GRU", "LSTM", "Simple RNN", "FinBERT"]
 )
 
-
 # --------------------------------------------------
-# 14. FINANCIAL NEWS INPUT
+# 13. FINANCIAL NEWS INPUT
 # --------------------------------------------------
 
 st.subheader("Enter Financial News")
@@ -457,87 +441,70 @@ user_input = st.text_area(
     placeholder=(
         "Example: The company reported strong quarterly "
         "earnings and revenue growth."
-    )
+    ),
+    height=150
 )
 
-
 # --------------------------------------------------
-# 15. GENERATE PREDICTION
+# 14. GENERATE PREDICTION
 # --------------------------------------------------
 
-if st.button("Predict Sentiment"):
+if st.button("Predict Sentiment", type="primary"):
 
     if not user_input.strip():
 
-        st.warning(
-            "Please enter some financial news text."
-        )
+        st.warning("Please enter some financial news text.")
 
     else:
 
-        if model_choice == "FinBERT":
+        with st.spinner("Analyzing financial news..."):
 
-            sentiment, confidence, probability_scores = (
-                predict_finbert(user_input)
-            )
+            if model_choice == "FinBERT":
 
-        else:
-
-            if model_choice == "GRU":
-                selected_model = gru_model
-
-            elif model_choice == "LSTM":
-                selected_model = lstm_model
+                sentiment, confidence, probability_scores = (
+                    predict_finbert(user_input)
+                )
 
             else:
-                selected_model = rnn_model
 
-            sentiment, confidence, probability_scores = (
-                predict_sentiment(
-                    selected_model,
-                    user_input
+                if model_choice == "GRU":
+                    selected_model = gru_model
+
+                elif model_choice == "LSTM":
+                    selected_model = lstm_model
+
+                else:
+                    selected_model = rnn_model
+
+                sentiment, confidence, probability_scores = (
+                    predict_rnn(selected_model, user_input)
                 )
-            )
 
         if sentiment is None:
 
-            st.warning(
-                "Please enter meaningful financial news text."
-            )
+            st.warning("Please enter meaningful financial news text.")
 
         else:
 
-            # Prediction result
+            st.divider()
+
             st.subheader("Prediction Result")
 
             if sentiment == "Bullish":
-
-                st.success(
-                    f"Sentiment: {sentiment}"
-                )
+                st.success(f"Sentiment: {sentiment}")
 
             elif sentiment == "Bearish":
-
-                st.error(
-                    f"Sentiment: {sentiment}"
-                )
+                st.error(f"Sentiment: {sentiment}")
 
             else:
+                st.info(f"Sentiment: {sentiment}")
 
-                st.info(
-                    f"Sentiment: {sentiment}"
-                )
-
-            # Confidence score
             st.metric(
                 "Prediction Confidence",
                 f"{confidence * 100:.2f}%"
             )
 
-            # Probability chart
-            st.subheader(
-                "Sentiment Probability Distribution"
-            )
+            st.subheader("Sentiment Probability Distribution")
 
             probability_percentages = {
                 label: round(score * 100, 2)

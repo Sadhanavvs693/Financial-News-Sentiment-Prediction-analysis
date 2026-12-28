@@ -10,7 +10,9 @@ This project uses Deep Learning and Natural Language Processing (NLP) to classif
 
 The project implements three recurrent neural network architectures — Simple RNN, LSTM and GRU — and compares their performance with a fine-tuned FinBERT transformer model.
 
-A Streamlit application provides an interactive interface for financial news sentiment prediction and model performance exploration.
+A multi-page Streamlit application provides an interactive interface for financial news sentiment prediction and model performance exploration.
+
+The project also includes a standalone Python prediction script that accepts raw financial news text through the terminal and returns the predicted sentiment with class probabilities.
 
 ## 2. Dataset
 
@@ -198,15 +200,75 @@ Provides:
 - Text length analysis.
 - Missing-value analysis.
 
-## 7. Prediction Interface Testing
+## 7. Standalone Financial News Prediction Script
 
-The prediction interface was manually tested using three illustrative financial news inputs.
+The project includes `predict_sentiment.py`, a standalone Python script for predicting sentiment directly from financial news text.
 
-| Test input | Expected sentiment |
-|---|---|
-| Company shares rise after strong quarterly results and increased revenue. | Bullish |
-| Company shares plunge after disappointing earnings, falling revenue and a major profit warning. | Bearish |
-| The company announced its quarterly board meeting scheduled for next Monday. | Neutral |
+Unlike the Streamlit application, this script runs through the terminal and does not require a browser interface.
+
+### Features
+
+- Accepts raw financial news paragraphs as input.
+- Loads the fine-tuned FinBERT model.
+- Predicts Bullish, Bearish or Neutral sentiment.
+- Displays prediction confidence.
+- Displays probabilities for all three sentiment classes.
+- Supports multiple predictions in one session.
+- Accepts `exit` to close the program.
+
+### How to run the standalone script
+
+Activate the virtual environment:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Run:
+
+```powershell
+python predict_sentiment.py
+```
+
+Enter a financial news paragraph when prompted.
+
+To close the program, enter:
+
+```text
+exit
+```
+
+### Example prediction
+
+**Input:**
+
+```text
+Company shares plunge after disappointing earnings, falling revenue and a major profit warning.
+```
+
+**Output:**
+
+```text
+Predicted Sentiment: Bearish
+Prediction Confidence: 97.39%
+
+Class Probabilities:
+Bullish: 0.74%
+Bearish: 97.39%
+Neutral: 1.88%
+```
+
+The standalone script uses the original `ProsusAI/finbert` tokenizer and the locally saved fine-tuned model weights.
+
+## 8. Prediction Interface Testing
+
+The prediction interfaces were manually tested using three illustrative financial news inputs.
+
+| Test input | Expected sentiment | FinBERT prediction | Confidence |
+|---|---|---|---:|
+| Company shares rise after strong quarterly results and increased revenue. | Bullish | Bullish | 97.65% |
+| Company shares plunge after disappointing earnings, falling revenue and a major profit warning. | Bearish | Bearish | 97.39% |
+| The company announced its quarterly board meeting scheduled for next Monday. | Neutral | Neutral | 98.15% |
 
 ### Manual testing observations
 
@@ -214,10 +276,11 @@ The prediction interface was manually tested using three illustrative financial 
 - GRU correctly classified all three examples.
 - FinBERT correctly classified all three examples.
 - Simple RNN correctly classified the positive and neutral examples but misclassified the negative example.
+- The standalone FinBERT script and Streamlit FinBERT interface produced matching predictions and confidence scores for all three test examples.
 
 These tests verify basic application functionality. They do not represent overall model accuracy or replace validation-set evaluation.
 
-## 8. Project Structure
+## 9. Project Structure
 
 ```text
 Financial_News_Sentiment_Prediction/
@@ -263,11 +326,12 @@ Financial_News_Sentiment_Prediction/
 ├── generate_finbert_predictions.py
 ├── evaluate_finbert_metrics.py
 ├── evaluate_saved_models.py
+├── predict_sentiment.py
 ├── app.py
 └── README.md
 ```
 
-## 9. Technologies Used
+## 10. Technologies Used
 
 - Python
 - PyTorch
@@ -280,7 +344,7 @@ Financial_News_Sentiment_Prediction/
 - Seaborn
 - Streamlit
 
-## 10. How to Run the Application
+## 11. How to Run the Streamlit Application
 
 ### Step 1: Activate the virtual environment
 
@@ -306,7 +370,7 @@ python -m streamlit run app.py
 
 Open the local URL displayed in the terminal.
 
-## 11. Business Applications
+## 12. Business Applications
 
 - **Investor Sentiment Monitoring:** Understand market sentiment from financial news.
 - **Portfolio Risk Monitoring:** Explore negative sentiment signals for risk analysis.
@@ -315,7 +379,7 @@ Open the local URL displayed in the terminal.
 
 The predictions are intended for sentiment analysis and research, not as standalone financial or trading recommendations.
 
-## 12. Conclusion
+## 13. Conclusion
 
 This project demonstrates the application of recurrent neural networks and transformer-based models to financial news sentiment classification.
 
@@ -323,6 +387,6 @@ Simple RNN, LSTM and GRU were implemented as baseline deep learning models. Thei
 
 FinBERT achieved the strongest validation performance, with 87.27% accuracy and a macro F1-score of 82.96%.
 
-The project also includes a multi-page Streamlit application that allows users to explore the dataset, compare model performance and generate sentiment predictions from financial news text.
+The project also includes a multi-page Streamlit application and a standalone Python prediction script. These interfaces allow users to explore the dataset, compare model performance and generate sentiment predictions from financial news text.
 
-Overall, the project demonstrates an end-to-end workflow covering data preprocessing, deep learning model development, transformer fine-tuning, evaluation and application deployment.
+Overall, the project demonstrates an end-to-end workflow covering data preprocessing, deep learning model development, transformer fine-tuning, evaluation, interactive visualization and automated sentiment prediction.
